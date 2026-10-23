@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pushup / Situp / Plank Counter — Video Replay</title>
+  <link rel="stylesheet" href="/src/style.css" />
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="header-row">
+        <div>
+          <h1>Exercise Counter — Video Replay</h1>
+          <p class="subtitle">Upload a recorded clip, run it through the same detection pipeline as the live tool</p>
+        </div>
+        <a class="nav-link" href="/index.html">← Live camera mode</a>
+      </div>
+    </header>
+
+    <section class="upload-panel">
+      <label class="file-label" for="videoFile">
+        <span id="fileLabelText">Choose a video file…</span>
+        <input id="videoFile" type="file" accept="video/mp4,video/webm,video/quicktime,video/*" />
+      </label>
+      <p class="file-hint">
+        Best format: <strong>MP4 (H.264 video, yuv420p)</strong> at a fixed frame rate (e.g. 30fps) —
+        this decodes reliably in every Chromium-based browser and won't introduce codec-related
+        artifacts as a confound. <strong>WebM (VP9)</strong> also works well. Avoid HEVC/H.265 and
+        unusual MOV variants — Chrome/Edge on Windows and Linux often can't decode them at all.
+        Keep resolution consistent across your recordings (e.g. always 1280×720) unless resolution
+        is itself the variable you're testing — it isn't in your current matrix, so treat it as a
+        controlled constant.
+      </p>
+    </section>
+
+    <div class="main-layout">
+      <div class="video-wrap">
+        <video id="replayVideo" playsinline controls></video>
+        <canvas id="overlay"></canvas>
+        <div id="modeBadge" class="mode-badge">Load a video to begin</div>
+      </div>
+
+      <div class="stats-panel">
+        <div class="stat-card" id="pushupCard">
+          <div class="stat-label">Pushups</div>
+          <div class="stat-value" id="pushupCount">0</div>
+        </div>
+        <div class="stat-card" id="situpCard">
+          <div class="stat-label">Situps</div>
+          <div class="stat-value" id="situpCount">0</div>
+        </div>
+        <div class="stat-card" id="plankCard">
+          <div class="stat-label">Plank Time</div>
+          <div class="stat-value" id="plankTime">0.0s</div>
+        </div>
+
+        <div class="controls">
+          <button id="loadModelBtn">Load Model</button>
+          <button id="runDetectionBtn" disabled>Run Detection Pass</button>
+        </div>
+
+        <label class="speed-label">Detection playback speed
+          <select id="playbackRate">
+            <option value="0.5">0.5×</option>
+            <option value="1" selected>1×</option>
+            <option value="1.5">1.5×</option>
+            <option value="2">2×</option>
+          </select>
+        </label>
+
+        <div class="debug-panel">
+          <div>Detected mode: <span id="debugMode">none</span></div>
+          <div>Elbow angle: <span id="debugElbow">–</span></div>
+          <div>Hip angle: <span id="debugHip">–</span></div>
+          <div>Knee angle: <span id="debugKnee">–</span></div>
+          <div>Body line angle: <span id="debugBodyLine">–</span></div>
+          <div>Detection pass: <span id="passStatus">not run</span></div>
+        </div>
+      </div>
+    </div>
+
+    <section class="metadata-panel">
+      <h2>Test Condition</h2>
+      <p class="subtitle">
+        Fill this in per clip to tag the downloaded report with the condition being tested
+        (matches the experiment matrix).
+      </p>
+      <div class="meta-grid">
+        <label>Exercise
+          <select id="metaExercise">
+            <option value="">–</option>
+            <option>Pushup</option>
+            <option>Situp</option>
+            <option>Plank</option>
+            <option>Mixed</option>
+          </select>
+        </label>
+        <label>Person
+          <input id="metaPerson" type="text" placeholder="P1" />
+        </label>
+        <label>Camera angle
+          <select id="metaAngle">
+            <option value="">–</option>
+            <option>Side</option>
+            <option>45°</option>
+            <option>Front</option>
+          </select>
+        </label>
+        <label>Camera distance
+          <select id="metaDistance">
+            <option value="">–</option>
+            <option>Near</option>
+            <option>Medium</option>
+            <option>Far</option>
+          </select>
+        </label>
+        <label>Lighting
+          <select id="metaLighting">
+            <option value="">–</option>
+            <option>Normal</option>
+            <option>Dim</option>
+            <option>Bright</option>
+            <option>Backlit</option>
+          </select>
+        </label>
+        <label>Pace
+          <select id="metaPace">
+            <option value="">–</option>
+            <option>Slow</option>
+            <option>Normal</option>
+            <option>Fast</option>
+          </select>
+        </label>
+        <label>Background
+          <select id="metaBackground">
+            <option value="">–</option>
+            <option>Simple</option>
+            <option>Cluttered</option>
+          </select>
+        </label>
+        <label>Clothing
+          <input id="metaClothing" type="text" placeholder="e.g. loose hoodie" />
+        </label>
+        <label>Occlusion
+          <select id="metaOcclusion">
+            <option value="">–</option>
+            <option>None</option>
+            <option>Partial</option>
+          </select>
+        </label>
+        <label>Target rep count
+          <input id="metaRepCount" type="number" min="1" placeholder="10" />
+        </label>
+      </div>
+      <label class="notes-label">Notes
+        <textarea id="metaNotes" rows="2" placeholder="Anything else worth logging about this run"></textarea>
+      </label>
+    </section>
+
+    <section class="metrics-panel">
+      <h2>Ground Truth &amp; Metrics</h2>
+      <p class="subtitle">
+        Ground truth is keyed to the video's own timeline, not wall-clock time — so you can pause,
+        scrub, step frame-by-frame, or slow playback down to mark reps precisely, in any order
+        relative to the detection pass. Re-running "Run Detection Pass" after a code change clears
+        only the system's detections, not your ground truth marks — so you can compare algorithm
+        versions against the exact same reference.
+      </p>
+
+      <div class="scrub-controls">
+        <button id="playPauseBtn">Play / Pause</button>
+        <button id="stepBackBtn">◀ Frame</button>
+        <button id="stepFwdBtn">Frame ▶</button>
+        <span class="time-readout" id="timeReadout">0.00s</span>
+      </div>
+
+      <div class="gt-controls">
+        <button id="markPushupBtn" class="gt-btn">Mark True Pushup Rep</button>
+        <button id="markSitupBtn" class="gt-btn">Mark True Situp Rep</button>
+        <button id="plankGtBtn" class="gt-btn">Start True Plank Timer</button>
+      </div>
+
+      <div class="controls">
+        <button id="reportBtn">Generate Metrics Report</button>
+        <button id="downloadReportBtn">Download JSON</button>
+        <button id="resetMetricsBtn" class="secondary">Reset Ground Truth + Counts</button>
+      </div>
+
+      <pre id="reportOutput" hidden></pre>
+    </section>
+  </div>
+
+  <script type="module" src="/src/replay.js"></script>
+</body>
+</html>
