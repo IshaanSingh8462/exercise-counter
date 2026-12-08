@@ -1,0 +1,282 @@
+/* Extra styles for workouts.html. Loaded AFTER src/style.css and only adds to it;
+   nothing here affects index.html or replay.html. */
+
+/* The base stylesheet gives some elements display:flex/grid, which would
+   override the HTML `hidden` attribute. This makes `hidden` always win. */
+[hidden] {
+  display: none !important;
+}
+
+.nav-links {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+
+.model-pill {
+  display: inline-block;
+  background: #14161b;
+  border: 1px solid #262a33;
+  color: #9aa0a6;
+  border-radius: 20px;
+  padding: 4px 12px;
+  font-size: 0.78rem;
+}
+
+/* --- Tab bar --- */
+
+.tab-bar {
+  display: flex;
+  gap: 6px;
+  border-bottom: 1px solid #262a33;
+  margin-bottom: 20px;
+}
+
+.tab-btn {
+  flex: 0 0 auto;
+  min-width: 140px;
+  background: transparent;
+  color: #9aa0a6;
+  border-radius: 8px 8px 0 0;
+  border-bottom: 3px solid transparent;
+  padding: 12px 22px;
+  font-size: 1rem;
+}
+
+.tab-btn:hover {
+  background: #1a1d24;
+  color: #eaeaea;
+}
+
+.tab-btn[aria-selected='true'] {
+  background: #1a1d24;
+  color: #fff;
+  border-bottom-color: #4f8cff;
+}
+
+/* --- Source toggle --- */
+
+.source-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.source-label {
+  font-size: 0.8rem;
+  color: #9aa0a6;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.seg {
+  display: inline-flex;
+  border: 1px solid #2a2e37;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.seg-btn {
+  flex: 0 0 auto;
+  min-width: 110px;
+  border-radius: 0;
+  background: #14161b;
+  color: #9aa0a6;
+}
+
+.seg-btn:hover {
+  background: #1f232b;
+}
+
+.seg-btn.active {
+  background: #4f8cff;
+  color: #fff;
+}
+
+.seg-btn.active:hover {
+  background: #3d7ae0;
+}
+
+.seg-btn:disabled {
+  background: #14161b;
+  color: #4b5058;
+}
+
+.seg-btn.active:disabled {
+  background: #2f4f8f;
+  color: #a9b8d6;
+}
+
+/* --- Video area (class-based, because the baseline CSS positions by element id) --- */
+
+.video-wrap .tab-cam,
+.video-wrap .tab-file,
+.video-wrap .tab-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.video-wrap .tab-overlay {
+  pointer-events: none;
+}
+
+/* Mirror the webcam feed and its skeleton overlay (selfie view), but never the file. */
+.video-wrap[data-source='webcam'] .tab-cam,
+.video-wrap[data-source='webcam'] .tab-overlay {
+  transform: scaleX(-1);
+}
+
+/* --- Stat card / misc --- */
+
+.stat-sub {
+  margin-top: 4px;
+  font-size: 0.8rem;
+  color: #9aa0a6;
+}
+
+.pass-line {
+  margin-top: 8px;
+  font-size: 0.78rem;
+  color: #9aa0a6;
+}
+
+.pass-line span {
+  color: #c7cbd1;
+  font-weight: 600;
+}
+
+.gt-readout {
+  margin: -4px 0 14px 0;
+  font-size: 0.82rem;
+  color: #9aa0a6;
+}
+
+.report-output {
+  margin-top: 16px;
+  background: #0d0f13;
+  border: 1px solid #262a33;
+  border-radius: 8px;
+  padding: 14px 16px;
+  font-size: 0.8rem;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  color: #c7cbd1;
+  max-height: 480px;
+  overflow-y: auto;
+}
+
+.exercise-panel .file-label {
+  display: inline-flex;
+}
+
+.exercise-panel .file-label span {
+  max-width: 260px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* --- Pushup form quality --- */
+
+.form-panel {
+  margin-top: 20px;
+  background: #1a1d24;
+  border: 1px solid #262a33;
+  border-radius: 12px;
+  padding: 20px 24px;
+}
+
+.form-panel h2 {
+  margin: 0 0 6px 0;
+  font-size: 1.1rem;
+}
+
+.form-panel code {
+  background: #0d0f13;
+  padding: 1px 6px;
+  border-radius: 4px;
+  font-size: 0.78rem;
+}
+
+.tallies {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.tally {
+  background: #14161b;
+  border: 1px solid #262a33;
+  border-radius: 10px;
+  padding: 12px 16px;
+  border-top-width: 3px;
+}
+
+.tally.perfect { border-top-color: #3fb950; }
+.tally.average { border-top-color: #d29922; }
+.tally.bad { border-top-color: #f85149; }
+.tally.avg-score { border-top-color: #4f8cff; }
+
+.tally-num {
+  font-size: 1.8rem;
+  font-weight: 700;
+}
+
+.tally-label {
+  font-size: 0.75rem;
+  color: #9aa0a6;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.last-rep {
+  margin-bottom: 14px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: #14161b;
+  font-size: 0.9rem;
+  color: #9aa0a6;
+  border-left: 4px solid #2a2e37;
+}
+
+.last-rep.grade-perfect { border-left-color: #3fb950; color: #eaeaea; }
+.last-rep.grade-average { border-left-color: #d29922; color: #eaeaea; }
+.last-rep.grade-bad { border-left-color: #f85149; color: #eaeaea; }
+
+.rep-table-wrap {
+  max-height: 340px;
+  overflow-y: auto;
+}
+
+.rep-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.82rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.rep-table th,
+.rep-table td {
+  text-align: left;
+  padding: 7px 10px;
+  border-bottom: 1px solid #262a33;
+}
+
+.rep-table th {
+  color: #9aa0a6;
+  font-weight: 600;
+  position: sticky;
+  top: 0;
+  background: #1a1d24;
+}
+
+.rep-table td.grade-perfect { color: #3fb950; font-weight: 700; text-transform: capitalize; }
+.rep-table td.grade-average { color: #d29922; font-weight: 700; text-transform: capitalize; }
+.rep-table td.grade-bad { color: #f85149; font-weight: 700; text-transform: capitalize; }
+.rep-table td.grade-unscored { color: #9aa0a6; text-transform: capitalize; }

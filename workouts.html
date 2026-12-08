@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Exercise Counter — Workout Tabs</title>
+  <link rel="stylesheet" href="/src/style.css" />
+  <link rel="stylesheet" href="/src/tabs/tabs.css" />
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="header-row">
+        <div>
+          <h1>Exercise Counter — Workout Tabs</h1>
+          <p class="subtitle">
+            Pick the exercise you're doing. Each tab counts only that exercise, so there's no
+            auto-detection to confuse a plank rest with a plank hold.
+          </p>
+          <span id="modelStatus" class="model-pill">Model: not loaded yet</span>
+        </div>
+      </div>
+    </header>
+
+    <div id="tabBar" class="tab-bar" role="tablist" aria-label="Exercise"></div>
+    <div id="panelHost"></div>
+  </div>
+
+  <!--
+    One panel's markup. workouts.js clones this once per exercise (Pushups,
+    Situps, Plank), so the layout is defined in exactly one place.
+  -->
+  <template id="panelTemplate">
+    <section class="exercise-panel">
+      <p class="subtitle" data-role="blurb"></p>
+
+      <div class="source-bar">
+        <span class="source-label">Source:</span>
+        <div class="seg" role="group" aria-label="Video source">
+          <button type="button" class="seg-btn" data-role="srcWebcam">Webcam</button>
+          <button type="button" class="seg-btn" data-role="srcFile">Video file</button>
+        </div>
+      </div>
+
+      <div class="main-layout">
+        <div class="video-wrap" data-role="videoWrap" data-source="webcam">
+          <video class="tab-cam" data-role="camVideo" autoplay playsinline muted></video>
+          <video class="tab-file" data-role="fileVideo" playsinline controls hidden></video>
+          <canvas class="tab-overlay" data-role="overlay"></canvas>
+          <div class="mode-badge" data-role="badge">Camera off</div>
+        </div>
+
+        <div class="stats-panel">
+          <div class="stat-card active">
+            <div class="stat-label" data-role="statLabel"></div>
+            <div class="stat-value" data-role="statValue">0</div>
+            <div class="stat-sub" data-role="statStatus">idle</div>
+          </div>
+
+          <div class="controls" data-role="webcamControls">
+            <button type="button" data-role="startCamBtn">Start Camera</button>
+            <button type="button" class="secondary" data-role="stopCamBtn" disabled>Stop Camera</button>
+          </div>
+
+          <div data-role="fileControls" hidden>
+            <label class="file-label">
+              <span data-role="fileLabel">Choose a video file…</span>
+              <input type="file" data-role="fileInput" accept="video/mp4,video/webm,video/quicktime,video/*" />
+            </label>
+            <p class="file-hint">
+              Best format: MP4 (H.264, yuv420p) at a fixed frame rate and resolution — same
+              recording rules as the baseline replay page.
+            </p>
+            <div class="controls">
+              <button type="button" data-role="runBtn" disabled>Run Detection Pass</button>
+            </div>
+            <label class="speed-label">Detection playback speed
+              <select data-role="rate">
+                <option value="0.5">0.5×</option>
+                <option value="1" selected>1×</option>
+                <option value="1.5">1.5×</option>
+                <option value="2">2×</option>
+              </select>
+            </label>
+            <div class="pass-line">Detection pass: <span data-role="passStatus">not run</span></div>
+          </div>
+
+          <div class="controls">
+            <button type="button" class="secondary" data-role="resetCountsBtn">Reset Counts</button>
+          </div>
+
+          <div class="debug-panel" data-role="debug"></div>
+        </div>
+      </div>
+
+      <section class="form-panel" data-role="formPanel" hidden>
+        <h2>Form Quality</h2>
+        <p class="subtitle">
+          Every rep is counted. Each one is also graded from its depth (lowest elbow angle), body
+          line (hips), legs (knees) and lockout (top elbow angle). Thresholds live in
+          <code>src/tabs/pushupForm.js</code>.
+        </p>
+        <div class="tallies">
+          <div class="tally perfect"><div class="tally-num" data-role="tallyPerfect">0</div><div class="tally-label">Perfect</div></div>
+          <div class="tally average"><div class="tally-num" data-role="tallyAverage">0</div><div class="tally-label">Average</div></div>
+          <div class="tally bad"><div class="tally-num" data-role="tallyBad">0</div><div class="tally-label">Bad</div></div>
+          <div class="tally avg-score"><div class="tally-num" data-role="avgScore">–</div><div class="tally-label">Avg score</div></div>
+        </div>
+        <div class="last-rep" data-role="lastRep">No reps scored yet.</div>
+        <div class="rep-table-wrap">
+          <table class="rep-table">
+            <thead>
+              <tr>
+                <th>#</th><th>Form</th><th>Score</th>
+                <th title="Lowest elbow angle in the rep">Depth</th>
+                <th title="Worst shoulder-hip-ankle angle in the rep">Body line</th>
+                <th title="Worst knee angle in the rep">Legs</th>
+                <th title="Highest elbow angle at the top">Lockout</th>
+                <th>Issue</th>
+              </tr>
+            </thead>
+            <tbody data-role="repRows"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="metadata-panel">
+        <h2>Test Condition — <span data-role="exerciseName"></span></h2>
+        <p class="subtitle">
+          Optional. Tags the downloaded report with the condition you're testing (matches the
+          experiment matrix). The exercise is filled in automatically from the tab.
+        </p>
+        <div class="meta-grid">
+          <label>Person
+            <input data-meta="person" type="text" placeholder="P1" />
+          </label>
+          <label>Camera angle
+            <select data-meta="angle">
+              <option value="">–</option>
+              <option>Side</option>
+              <option>45°</option>
+              <option>Front</option>
+            </select>
+          </label>
+          <label>Camera distance
+            <select data-meta="distance">
+              <option value="">–</option>
+              <option>Near</option>
+              <option>Medium</option>
+              <option>Far</option>
+            </select>
+          </label>
+          <label>Lighting
+            <select data-meta="lighting">
+              <option value="">–</option>
+              <option>Normal</option>
+              <option>Dim</option>
+              <option>Bright</option>
+              <option>Backlit</option>
+            </select>
+          </label>
+          <label>Pace
+            <select data-meta="pace">
+              <option value="">–</option>
+              <option>Slow</option>
+              <option>Normal</option>
+              <option>Fast</option>
+            </select>
+          </label>
+          <label>Background
+            <select data-meta="background">
+              <option value="">–</option>
+              <option>Simple</option>
+              <option>Cluttered</option>
+            </select>
+          </label>
+          <label>Clothing
+            <input data-meta="clothing" type="text" placeholder="e.g. loose hoodie" />
+          </label>
+          <label>Occlusion
+            <select data-meta="occlusion">
+              <option value="">–</option>
+              <option>None</option>
+              <option>Partial</option>
+            </select>
+          </label>
+          <label>Target rep count / duration
+            <input data-meta="repcount" type="number" min="1" placeholder="10" />
+          </label>
+        </div>
+        <label class="notes-label">Notes
+          <textarea data-meta="notes" rows="2" placeholder="Anything else worth logging about this run"></textarea>
+        </label>
+      </section>
+
+      <section class="metrics-panel">
+        <h2>Ground Truth &amp; Metrics</h2>
+        <p class="subtitle">
+          Webcam: tap the button the instant you really complete a rep (or start/stop the plank
+          timer yourself). Video file: ground truth is keyed to the video's own timeline, so you
+          can pause, scrub, and step frame-by-frame to mark it precisely. "Reset Counts" and
+          re-running a detection pass keep your ground truth marks; "Reset Ground Truth + Counts"
+          clears everything on this tab.
+        </p>
+
+        <div class="scrub-controls" data-role="scrubControls" hidden>
+          <button type="button" data-role="playPauseBtn">Play / Pause</button>
+          <button type="button" data-role="stepBackBtn">◀ Frame</button>
+          <button type="button" data-role="stepFwdBtn">Frame ▶</button>
+          <span class="time-readout" data-role="timeReadout">0.00s</span>
+        </div>
+
+        <div class="gt-controls">
+          <button type="button" class="gt-btn" data-role="markBtn">Mark True Rep</button>
+          <button type="button" class="gt-btn" data-role="undoBtn">Undo Last Mark</button>
+          <button type="button" class="gt-btn" data-role="plankGtBtn">Start True Plank Timer</button>
+        </div>
+        <div class="gt-readout" data-role="gtReadout"></div>
+
+        <div class="controls">
+          <button type="button" data-role="reportBtn">Generate Metrics Report</button>
+          <button type="button" data-role="downloadBtn">Download JSON</button>
+          <button type="button" class="secondary" data-role="resetAllBtn">Reset Ground Truth + Counts</button>
+        </div>
+
+        <pre class="report-output" data-role="reportOutput" hidden></pre>
+      </section>
+    </section>
+  </template>
+
+  <script type="module" src="/src/tabs/workouts.js"></script>
+</body>
+</html>
